@@ -287,13 +287,15 @@ class RunningNumberManager implements RunningNumberContract
         $this->insertType($type, $this->declaredSettings($type) ?? $this->resolveSettings(null, true));
     }
 
-    // upsert() is race-safe for new types, but it skips the model, so last_reset_at is passed in UTC here.
+    // upsert() is race-safe for new types, but it skips the model, so last_reset_at is formatted by the model here.
     /**
      * @param  Settings  $settings
      */
     private function insertType(string $type, array $settings): void
     {
-        RunningNumber::query()->upsert([['type' => $type, ...$settings, 'last_reset_at' => now()->utc()]], ['type'], ['type']);
+        $lastResetAt = (new RunningNumber)->lastResetAtForStorage(now());
+
+        RunningNumber::query()->upsert([['type' => $type, ...$settings, 'last_reset_at' => $lastResetAt]], ['type'], ['type']);
     }
 
     private function lockedRow(string $type): RunningNumber

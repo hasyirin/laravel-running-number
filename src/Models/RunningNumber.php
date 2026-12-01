@@ -79,8 +79,21 @@ class RunningNumber extends Model
     {
         return Attribute::make(
             get: fn (mixed $value) => is_string($value) ? Date::parse($value, 'UTC')->setTimezone(date_default_timezone_get()) : null,
-            set: fn (mixed $value) => $value === null ? null : $this->asDateTime($value)->utc()->format($this->getDateFormat()),
+            set: fn (mixed $value) => $value === null ? null : $this->lastResetAtForStorage($value),
         )->withoutObjectCaching();
+    }
+
+    // PostgreSQL reads offset-less text in the session time zone, so a timestamptz column would store
+    // the wrong instant; a timestamp column drops the offset. MySQL would convert an offset into the
+    // session time zone for DATETIME, so other drivers get no offset.
+    /**
+     * @internal
+     */
+    public function lastResetAtForStorage(mixed $value): string
+    {
+        $format = $this->getConnection()->getDriverName() === 'pgsql' ? $this->getDateFormat().'P' : $this->getDateFormat();
+
+        return $this->asDateTime($value)->utc()->format($format);
     }
 
     // Set here, like created_at, and not in a creating hook: seeders that use WithoutModelEvents

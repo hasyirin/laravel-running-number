@@ -207,7 +207,7 @@ RunningNumber::for('invoice')->register(interval: ResetInterval::YEARLY, timezon
 
 `register()` throws PHP's `DateInvalidTimeZoneException` for an unknown timezone. If a daylight saving time change skips the reset time on a day, the reset happens when the clock jumps (for example at 03:00 instead of 02:00). If the reset time happens twice on a day, the reset happens at the first one.
 
-The package stores `last_reset_at` in UTC, and the model returns it in app time. If you write it without the model, for example with `DB::table()` or a query builder `update()`, write it in UTC.
+The package stores `last_reset_at` in UTC, and the model returns it in app time. If you write it without the model, for example with `DB::table()` or a query builder `update()`, write it in UTC. On PostgreSQL, add the `+00:00` offset (for example `2027-01-01 00:30:00+00:00`), because a `timestamptz` column reads text with no offset in the session time zone.
 
 ### Skipping numbers
 
