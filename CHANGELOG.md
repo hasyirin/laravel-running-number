@@ -2,6 +2,16 @@
 
 All notable changes to `laravel-running-number` will be documented in this file.
 
+## v3.1.2 - 2026-12-01
+
+### Fixes
+
+- PostgreSQL: `last_reset_at` is now written with a UTC offset. Before, a `timestamptz` column with a session time zone other than UTC stored an instant that was off by the zone offset. In a zone ahead of UTC, a reset then repeated on every call until the offset passed, so the first number was issued more than once. In a zone behind UTC, a reset could be missed, so numbering continued into the new period. A `timestamp` column, MySQL and SQLite store the same value as before.
+
+### Notes
+
+- On such a `timestamptz` column, rows written before this fix keep the shifted instant until the next reset or until you correct the value.
+
 ## v3.1.1 - 2026-11-04
 
 ### Changes
@@ -98,6 +108,7 @@ php artisan migrate
 
 
 
+
 ```
 **Upgrading from v1.x:** v1 already created the tables, so `php artisan migrate` fails with "table already exists" on the published migrations. Publish them, then mark them as run before you migrate. v1 saved them in the `migrations` table without a date prefix, so rename those rows to the published file names:
 
@@ -107,6 +118,7 @@ foreach (['create_running_numbers_table', 'create_running_number_skips_table', '
     $published = glob(database_path("migrations/*_{$name}.php"))[0] ?? throw new RuntimeException("Publish the migrations first: {$name} is missing.");
     DB::table('migrations')->where('migration', $name)->update(['migration' => basename($published, '.php')]);
 }
+
 
 
 
